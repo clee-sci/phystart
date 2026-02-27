@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics - Starter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0a0e1a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(99,102,241,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139,92,246,0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.1) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header { text-align: center; margin-bottom: 48px; }
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.2));
+    border: 1px solid rgba(139,92,246,0.4);
+    border-radius: 50px;
+    padding: 6px 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #a78bfa;
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-size: clamp(2.4rem, 5vw, 3.8rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, #e2e8f0 0%, #a78bfa 50%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  .header p { margin-top: 12px; color: #94a3b8; font-size: 1.05rem; }
+
+  /* SETUP PANEL */
+  .setup-panel {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 36px;
+    margin-bottom: 40px;
+    backdrop-filter: blur(12px);
+  }
+  .section-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    color: #475569;
+    margin-bottom: 0;
+  }
+
+  /* TOPIC ROWS */
+  .topics-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+
+  .topic-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(255,255,255,0.07);
+    background: rgba(255,255,255,0.03);
+    transition: all 0.2s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .topic-row:hover { border-color: rgba(139,92,246,0.3); background: rgba(139,92,246,0.06); }
+  .topic-row.active {
+    border-color: #7c3aed;
+    background: linear-gradient(135deg, rgba(124,58,237,0.18), rgba(99,102,241,0.12));
+    box-shadow: 0 0 0 1px rgba(124,58,237,0.25), 0 4px 20px rgba(124,58,237,0.12);
+  }
+
+  .topic-toggle {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.04);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    pointer-events: none;
+  }
+  .topic-row.active .topic-toggle {
+    background: #7c3aed;
+    border-color: #7c3aed;
+  }
+  .topic-toggle::after {
+    content: '';
+    width: 5px; height: 9px;
+    border-right: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .topic-row.active .topic-toggle::after { opacity: 1; }
+
+  .topic-icon-label {
+    display: flex; align-items: center; gap: 10px;
+    flex: 1; min-width: 0;
+  }
+  .topic-emoji { font-size: 1.25rem; flex-shrink: 0; }
+  .topic-name {
+    font-size: 0.9rem; font-weight: 500;
+    color: #94a3b8;
+    transition: color 0.2s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topic-row.active .topic-name { color: #e2e8f0; }
+
+  .topic-total {
+    font-size: 0.72rem; font-weight: 600;
+    color: #3f4f64;
+    background: rgba(255,255,255,0.04);
+    padding: 2px 8px; border-radius: 20px;
+    flex-shrink: 0; white-space: nowrap;
+  }
+  .topic-row.active .topic-total { color: #7c3aed; background: rgba(124,58,237,0.15); }
+
+  /* STEPPER */
+  .stepper {
+    display: flex; align-items: center; gap: 0;
+    flex-shrink: 0;
+    opacity: 0.25;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .topic-row.active .stepper { opacity: 1; pointer-events: all; }
+
+  .stepper-btn {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(124,58,237,0.4);
+    background: rgba(124,58,237,0.1);
+    color: #a78bfa; font-size: 1.1rem; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; line-height: 1; flex-shrink: 0;
+  }
+  .stepper-btn:hover { background: rgba(124,58,237,0.28); color: #c4b5fd; }
+  .stepper-btn:active { transform: scale(0.9); }
+
+  .stepper-val {
+    min-width: 36px; text-align: center;
+    font-size: 1rem; font-weight: 700; color: #e2e8f0;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 4px 6px;
+    margin: 0 5px; cursor: default; user-select: none;
+  }
+
+  /* SUMMARY BAR */
+  .summary-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    background: rgba(124,58,237,0.08);
+    border: 1px solid rgba(124,58,237,0.18);
+    border-radius: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .summary-bar .total-label { font-size: 0.9rem; color: #94a3b8; }
+  .summary-bar strong { color: #c4b5fd; font-size: 1.1rem; }
+  .summary-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .summary-chip {
+    font-size: 0.75rem; font-weight: 600; color: #a78bfa;
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.25);
+    padding: 3px 10px; border-radius: 20px;
+  }
+
+  .select-row {
+    display: flex; gap: 14px; margin-bottom: 18px; align-items: center; flex-wrap: wrap;
+  }
+  .btn-text {
+    background: none; border: none;
+    color: #6366f1; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; text-decoration: underline;
+    text-underline-offset: 3px; padding: 0; white-space: nowrap;
+  }
+  .btn-text:hover { color: #818cf8; }
+  .divider { color: #334155; }
+
+  /* GENERATE BUTTON */
+  .btn-generate {
+    display: block; width: 100%;
+    padding: 16px 32px;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    border: none; border-radius: 16px;
+    color: white; font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.5px; cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 24px rgba(124,58,237,0.35);
+  }
+  .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(124,58,237,0.5); }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* QUESTIONS SECTION */
+  .questions-section { display: none; }
+  .questions-section.visible { display: block; }
+
+  .questions-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+  }
+  .questions-header h2 { font-size: 1.3rem; font-weight: 700; }
+  .questions-header h2 span { color: #7c3aed; }
+
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn-action {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; color: #94a3b8;
+    font-size: 0.85rem; font-weight: 600;
+    padding: 8px 16px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-action:hover { background: rgba(255,255,255,0.1); color: #e2e8f0; border-color: rgba(255,255,255,0.2); }
+  .btn-action.purple {
+    background: rgba(124,58,237,0.12);
+    border-color: rgba(124,58,237,0.3); color: #a78bfa;
+  }
+  .btn-action.purple:hover { background: rgba(124,58,237,0.22); color: #c4b5fd; }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px; padding: 26px 28px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .question-card:hover { border-color: rgba(139,92,246,0.22); }
+
+  /* Fade-swap animation */
+  .card-inner {
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .card-inner.fading {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  .card-inner.appearing {
+    animation: cardAppear 0.25s ease forwards;
+  }
+  @keyframes cardAppear {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-meta {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .q-number {
+    font-size: 0.72rem; font-weight: 700; color: #475569;
+    background: rgba(255,255,255,0.05);
+    padding: 3px 10px; border-radius: 20px;
+  }
+  .q-topic {
+    font-size: 0.72rem; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px;
+  }
+  .q-type {
+    font-size: 0.72rem; color: #64748b; font-weight: 500;
+    background: rgba(255,255,255,0.04);
+    padding: 3px 10px; border-radius: 20px;
+  }
+
+  /* 🎲 Randomise button */
+  .btn-randomise {
+    margin-left: auto;
+    background: rgba(99,102,241,0.1);
+    border: 1px solid rgba(99,102,241,0.22);
+    border-radius: 9px; color: #818cf8;
+    font-size: 0.76rem; font-weight: 600;
+    padding: 5px 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    transition: all 0.2s; flex-shrink: 0; white-space: nowrap;
+  }
+  .btn-randomise:hover {
+    background: rgba(99,102,241,0.22);
+    border-color: rgba(99,102,241,0.45); color: #a5b4fc;
+  }
+  .btn-randomise:active { transform: scale(0.95); }
+  .dice { display: inline-block; transition: transform 0.35s ease; font-size: 0.95rem; }
+  .btn-randomise:hover .dice { transform: rotate(180deg) scale(1.2); }
+
+  .question-text {
+    font-size: 1rem; line-height: 1.75; color: #cbd5e1;
+    margin-bottom: 18px;
+  }
+
+  .card-footer { display: flex; align-items: center; gap: 10px; }
+
+  .btn-answer {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(124,58,237,0.12);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 10px; color: #a78bfa;
+    font-size: 0.85rem; font-weight: 600;
+    padding: 8px 18px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-answer:hover { background: rgba(124,58,237,0.22); border-color: rgba(124,58,237,0.5); color: #c4b5fd; }
+  .btn-answer.revealed { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); color: #4ade80; }
+
+  .answer-box {
+    margin-top: 16px; padding: 18px 20px;
+    background: rgba(34,197,94,0.06);
+    border: 1px solid rgba(34,197,94,0.18);
+    border-radius: 14px;
+    font-size: 0.92rem; line-height: 1.75; color: #a7f3d0;
+    display: none;
+    animation: fadeSlide 0.25s ease;
+  }
+  .answer-box.visible { display: block; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .answer-label {
+    font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: #34d399; margin-bottom: 8px;
+  }
+
+  /* Topic colour badges */
+  .topic-forces        { background: rgba(239,68,68,0.15);   color: #fca5a5; }
+  .topic-electricity   { background: rgba(234,179,8,0.15);   color: #fde68a; }
+  .topic-waves         { background: rgba(59,130,246,0.15);  color: #93c5fd; }
+  .topic-energy        { background: rgba(34,197,94,0.15);   color: #86efac; }
+  .topic-solids        { background: rgba(249,115,22,0.15);  color: #fdba74; }
+  .topic-magnetism     { background: rgba(236,72,153,0.15);  color: #f9a8d4; }
+  .topic-radioactivity { background: rgba(168,85,247,0.15);  color: #d8b4fe; }
+  .topic-astrophysics  { background: rgba(14,165,233,0.15);  color: #7dd3fc; }
+
+  /* Scroll to top */
+  .scroll-top {
+    position: fixed; bottom: 28px; right: 28px;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    border: none; color: white; font-size: 1.2rem;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+    transition: all 0.2s; z-index: 100;
+  }
+  .scroll-top.show { display: flex; }
+  .scroll-top:hover { transform: translateY(-3px); }
+
+  @media (max-width: 640px) {
+    .setup-panel { padding: 20px; }
+    .question-card { padding: 18px 16px; }
+    .topic-row { padding: 12px 14px; }
+    .stepper-val { min-width: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-badge">IGCSE Triple Science</div>
+    <h1>Physics — Starter</h1>
+    <p>Choose topics and how many questions from each, then generate your set</p>
+  </div>
+
+  <!-- SETUP -->
+  <div class="setup-panel" id="setupPanel">
+    <div class="select-row">
+      <span class="section-label">Topics &amp; Counts</span>
+      <span class="divider">|</span>
+      <button class="btn-text" onclick="selectAll()">Select All</button>
+      <button class="btn-text" onclick="selectNone()">Deselect All</button>
+      <span class="divider">|</span>
+      <button class="btn-text" onclick="setAllCounts(3)">3 each</button>
+      <button class="btn-text" onclick="setAllCounts(5)">5 each</button>
+      <button class="btn-text" onclick="setAllCounts(10)">10 each</button>
+    </div>
+
+    <div class="topics-list" id="topicsList"></div>
+
+    <div class="summary-bar" id="summaryBar">
+      <span class="total-label">Total questions: <strong id="totalCount">0</strong></span>
+      <div class="summary-chips" id="summaryChips"></div>
+    </div>
+
+    <button class="btn-generate" id="generateBtn" onclick="generateQuiz()" disabled>
+      Generate Questions ➜
+    </button>
+  </div>
+
+  <!-- QUESTIONS -->
+  <div class="questions-section" id="questionsSection">
+    <div class="questions-header">
+      <h2>Your Questions <span id="qCount"></span></h2>
+      <div class="header-actions">
+        <button class="btn-action purple" onclick="revealAll()">Show All Answers</button>
+        <button class="btn-action" onclick="resetQuiz()">← New Selection</button>
+      </div>
+    </div>
+    <div id="questionsList"></div>
+  </div>
+</div>
+
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════
+const QUESTIONS = [{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"1","Question_Type":"Define","Question":"Define the term 'acceleration'.","Answer":"Acceleration is the rate of change of velocity with respect to time. a = (v-u)/t"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"2","Question_Type":"Define","Question":"Define 'average speed'.","Answer":"Average speed is the total distance moved divided by the total time taken."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"3","Question_Type":"Define","Question":"Define 'vector quantity' and give one example.","Answer":"A vector quantity has both magnitude and direction. Example: force (or velocity/acceleration/momentum)."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"4","Question_Type":"Define","Question":"Define 'scalar quantity' and give one example.","Answer":"A scalar quantity has magnitude only with no direction. Example: speed (or distance/mass/temperature)."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"5","Question_Type":"Define","Question":"Define 'elastic behaviour'.","Answer":"Elastic behaviour is the ability of a material to recover its original shape after the forces causing deformation have been removed."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"6","Question_Type":"Define","Question":"Define 'terminal velocity'.","Answer":"Terminal velocity is the constant maximum velocity reached by a falling object when the drag force equals the weight so there is no resultant force."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"7","Question_Type":"State Formula","Question":"State the formula linking average speed (v), distance (d) and time (t).","Answer":"average speed = distance moved ÷ time taken  (v = d/t)"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"8","Question_Type":"State Formula","Question":"State the formula linking acceleration (a), change in velocity (v-u) and time (t).","Answer":"a = (v − u) / t"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"9","Question_Type":"State Formula","Question":"State the formula linking force (F), mass (m) and acceleration (a).","Answer":"F = m × a"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"10","Question_Type":"State Formula","Question":"State the formula linking weight (W), mass (m) and gravitational field strength (g).","Answer":"W = m × g"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"11","Question_Type":"State Formula","Question":"State the formula linking final speed (v), initial speed (u), acceleration (a) and distance (s).","Answer":"(final speed)² = (initial speed)² + (2 × acceleration × distance)  →  v² = u² + 2as"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"12","Question_Type":"State Formula","Question":"State the formula linking momentum (p), mass (m) and velocity (v).","Answer":"p = m × v"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"13","Question_Type":"State Formula","Question":"State the formula linking force (F), change in momentum and time taken (t).","Answer":"F = (mv − mu) / t"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"14","Question_Type":"State Formula","Question":"State the formula linking moment of a force, force (F) and perpendicular distance (d) from the pivot.","Answer":"moment = force × perpendicular distance from pivot"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"15","Question_Type":"Calculation","Question":"A car travels 150 m in 10 s. Calculate its average speed.","Answer":"average speed = 150 ÷ 10 = 15 m/s"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"16","Question_Type":"Calculation","Question":"A cyclist accelerates from 4 m/s to 12 m/s in 5 s. Calculate the acceleration.","Answer":"a = (12 − 4) ÷ 5 = 1.6 m/s²"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"17","Question_Type":"Calculation","Question":"A resultant force of 24 N acts on a 6 kg mass. Calculate the acceleration.","Answer":"a = F/m = 24 ÷ 6 = 4 m/s²"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"18","Question_Type":"Calculation","Question":"Calculate the weight of a 70 kg person on Earth where g = 10 N/kg.","Answer":"W = 70 × 10 = 700 N"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"19","Question_Type":"Calculation","Question":"A car starts from rest and accelerates at 3 m/s² over 75 m. Calculate its final speed, using v² = u² + 2as.","Answer":"v² = 0 + 2 × 3 × 75 = 450  →  v = √450 ≈ 21.2 m/s"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"20","Question_Type":"Calculation","Question":"A 1500 kg car moving at 20 m/s stops in 4 s. Calculate the braking force.","Answer":"Δp = 1500 × 20 = 30 000 kg m/s  →  F = 30 000 ÷ 4 = 7500 N"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"21","Question_Type":"Calculation","Question":"A force of 50 N acts at a perpendicular distance of 0.4 m from a pivot. Calculate the moment.","Answer":"Moment = 50 × 0.4 = 20 Nm"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"22","Question_Type":"Calculation","Question":"A 0.5 kg ball is moving at 6 m/s. Calculate its momentum.","Answer":"p = 0.5 × 6 = 3 kg m/s"},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Describe how a distance–time graph shows stationary, constant speed or accelerating motion.","Answer":"Horizontal line = stationary; straight diagonal = constant speed; curve = acceleration (steepening = speeding up, flattening = slowing down)."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Explain why a skydiver reaches terminal velocity.","Answer":"As speed increases, air resistance increases until it equals weight. Then resultant force = 0 and acceleration = 0, so the skydiver falls at constant (terminal) velocity."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Describe the factors that affect the stopping distance of a vehicle.","Answer":"Stopping distance = thinking distance + braking distance. Factors: speed, reaction time (tiredness/drugs), road condition (wet/icy increases braking distance), vehicle mass, brake/tyre condition."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Explain the difference between thinking distance and braking distance.","Answer":"Thinking distance is the distance covered during the driver's reaction time. Braking distance is the distance covered while the brakes are applied until the vehicle stops."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"27","Question_Type":"Describe/Explain","Question":"Explain how Hooke's law relates to a force–extension graph.","Answer":"In the linear region, extension is directly proportional to force — this obeys Hooke's law. Beyond the elastic limit, the graph curves and Hooke's law no longer applies."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"28","Question_Type":"Describe/Explain","Question":"State Newton's third law and give an example.","Answer":"When A exerts a force on B, B exerts an equal and opposite force on A. Example: foot pushes back on ground; ground pushes forward on foot."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"29","Question_Type":"Describe/Explain","Question":"Describe how a velocity–time graph gives the distance travelled.","Answer":"Distance = area between the graph line and the time axis, calculated using rectangles and triangles."},{"Topic":"Forces and Motion","Topic_Number":"1","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Explain why momentum is conserved in a collision on a frictionless surface.","Answer":"By Newton's third law, forces are equal and opposite and act for the same time, so impulses are equal and opposite. Total momentum before = total momentum after."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"1","Question_Type":"Define","Question":"Define 'current'.","Answer":"Current is the rate of flow of electric charge. I = Q/t, measured in amperes (A)."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"2","Question_Type":"Define","Question":"Define 'voltage' (potential difference).","Answer":"Voltage is the energy transferred per unit charge. Measured in volts (V), where 1 V = 1 J/C."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"3","Question_Type":"Define","Question":"Define 'resistance'.","Answer":"Resistance is the opposition to current flow, measured in ohms (Ω). R = V/I."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"4","Question_Type":"Define","Question":"Define 'power' in an electrical context.","Answer":"Power is the rate of energy transfer. P = I × V, measured in watts (W)."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"5","Question_Type":"Define","Question":"Define 'direct current' and 'alternating current'.","Answer":"D.C. flows in one direction only (e.g. battery). A.C. repeatedly reverses direction (e.g. mains)."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"6","Question_Type":"State Formula","Question":"State the formula linking voltage (V), current (I) and resistance (R).","Answer":"V = I × R"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"7","Question_Type":"State Formula","Question":"State the formula linking power (P), current (I) and voltage (V).","Answer":"P = I × V"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"8","Question_Type":"State Formula","Question":"State the formula linking energy transferred (E), current (I), voltage (V) and time (t).","Answer":"E = I × V × t"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"9","Question_Type":"State Formula","Question":"State the formula linking charge (Q), current (I) and time (t).","Answer":"Q = I × t"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"10","Question_Type":"State Formula","Question":"State the formula linking energy transferred (E), charge (Q) and voltage (V).","Answer":"E = Q × V"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"11","Question_Type":"Calculation","Question":"A resistor has 12 V across it and 2 A through it. Calculate its resistance.","Answer":"R = V/I = 12 ÷ 2 = 6 Ω"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"12","Question_Type":"Calculation","Question":"A 9 V battery drives 3 A through a lamp. Calculate the power.","Answer":"P = I × V = 3 × 9 = 27 W"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"13","Question_Type":"Calculation","Question":"A kettle at 230 V draws 9 A. Calculate the energy transferred in 3 minutes.","Answer":"E = 9 × 230 × 180 = 372 600 J"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"14","Question_Type":"Calculation","Question":"60 C flows through a component when 2 A is applied. Calculate the time.","Answer":"t = Q/I = 60 ÷ 2 = 30 s"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"15","Question_Type":"Calculation","Question":"A 40 W lamp operates at 230 V. Calculate the current and suggest a fuse rating.","Answer":"I = 40 ÷ 230 ≈ 0.17 A  →  1 A fuse."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"16","Question_Type":"Calculation","Question":"4 Ω and 6 Ω resistors in series with a 20 V supply. Calculate the current.","Answer":"Total R = 10 Ω  →  I = 20 ÷ 10 = 2 A"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"17","Question_Type":"Calculation","Question":"5 C passes through a component at 12 V. Calculate the energy transferred.","Answer":"E = Q × V = 5 × 12 = 60 J"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"18","Question_Type":"Calculation","Question":"A 100 Ω resistor carries 0.5 A. Calculate the voltage across it.","Answer":"V = 0.5 × 100 = 50 V"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Explain why current is conserved at a junction in a parallel circuit.","Answer":"Charge cannot be created or destroyed. All charge flowing in must flow out, so total current in = total current out."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Describe how current varies with voltage for a filament lamp.","Answer":"The I–V graph is non-linear/curved. As voltage increases, the filament heats up and resistance increases, so current increases less steeply."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Explain how a fuse protects an electrical appliance.","Answer":"The fuse wire melts if current exceeds the rating, breaking the circuit and preventing fire or damage."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"22","Question_Type":"Describe/Explain","Question":"Compare series and parallel circuits for domestic lighting.","Answer":"Series: bulbs share voltage; one fails, all go out. Parallel: each bulb gets full mains voltage and works independently. Parallel is used domestically."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Describe how LDR resistance varies with light intensity.","Answer":"LDR resistance decreases as light intensity increases. High light → low resistance; dark → high resistance."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Explain how friction produces electrostatic charge.","Answer":"Electrons transfer between materials when rubbed. The material gaining electrons becomes negative; the one losing electrons becomes positive."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Explain why current through a resistor heats it up.","Answer":"Electrons collide with positive metal ions, transferring kinetic energy to them. The ions vibrate more, increasing thermal energy and temperature."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Describe a danger of static electricity and how it is controlled.","Answer":"Static on fuel tankers can spark and ignite fuel. Controlled by earthing with a conductor to discharge safely."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"27","Question_Type":"Describe/Explain","Question":"State the rule for voltage in a parallel circuit and explain why.","Answer":"Voltage is the same across all parallel branches — both ends of each branch are at the same potential, so energy per coulomb is identical."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"28","Question_Type":"Describe/Explain","Question":"Explain 'double insulation' and why it is safer.","Answer":"No metal parts accessible to users are connected to mains. Even if internal insulation fails the outer casing cannot become live; no earth wire needed."},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"29","Question_Type":"Calculation","Question":"Series circuit: 10 Ω and 15 Ω with 5 V battery. Calculate voltage across the 10 Ω resistor.","Answer":"I = 5/25 = 0.2 A  →  V₁₀ = 0.2 × 10 = 2 V"},{"Topic":"Electricity","Topic_Number":"2","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Describe how an inkjet printer uses electrostatic charge.","Answer":"Ink droplets are given a controlled charge, then steered by deflecting plates to precise positions on the paper."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"1","Question_Type":"Define","Question":"Define 'amplitude' of a wave.","Answer":"Amplitude is the maximum displacement from the equilibrium position, measured in metres."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"2","Question_Type":"Define","Question":"Define 'frequency' of a wave.","Answer":"Frequency is the number of complete waves passing a point per second, measured in hertz (Hz)."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"3","Question_Type":"Define","Question":"Define 'wavelength'.","Answer":"Wavelength is the distance between two adjacent corresponding points (e.g. crest to crest), measured in metres."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"4","Question_Type":"Define","Question":"Define the 'period' of a wave.","Answer":"Period (T) is the time for one complete oscillation, in seconds. T = 1/f."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"5","Question_Type":"Define","Question":"Define 'refraction' of a wave.","Answer":"Refraction is the change in direction (and speed) of a wave passing from one medium to another of different optical density."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"6","Question_Type":"Define","Question":"Define 'critical angle'.","Answer":"The critical angle is the angle of incidence at which the angle of refraction is exactly 90°. Above it, total internal reflection occurs."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"7","Question_Type":"State Formula","Question":"State the formula linking wave speed (v), frequency (f) and wavelength (λ).","Answer":"v = f × λ"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"8","Question_Type":"State Formula","Question":"State the formula linking frequency (f) and time period (T).","Answer":"f = 1/T"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"9","Question_Type":"State Formula","Question":"State the formula linking refractive index (n), angle of incidence (i) and angle of refraction (r).","Answer":"n = sin i / sin r"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"10","Question_Type":"State Formula","Question":"State the formula linking critical angle (c) and refractive index (n).","Answer":"sin c = 1/n"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"11","Question_Type":"Calculation","Question":"A wave has frequency 200 Hz and wavelength 1.5 m. Calculate the wave speed.","Answer":"v = 200 × 1.5 = 300 m/s"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"12","Question_Type":"Calculation","Question":"A sound wave has a period of 0.002 s. Calculate its frequency.","Answer":"f = 1/0.002 = 500 Hz"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"13","Question_Type":"Calculation","Question":"Light enters glass at 40° incidence and 25° refraction. Calculate the refractive index.","Answer":"n = sin 40° / sin 25° ≈ 0.643 / 0.423 ≈ 1.52"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"14","Question_Type":"Calculation","Question":"Glass has refractive index 1.5. Calculate the critical angle.","Answer":"sin c = 1/1.5 = 0.667  →  c ≈ 41.8°"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"15","Question_Type":"Calculation","Question":"A radio wave at 100 MHz travels at 3 × 10⁸ m/s. Calculate its wavelength.","Answer":"λ = (3×10⁸) ÷ (1×10⁸) = 3 m"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"16","Question_Type":"Calculation","Question":"A wave has wavelength 0.02 m and speed 340 m/s. Calculate its frequency.","Answer":"f = 340 ÷ 0.02 = 17 000 Hz"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"17","Question_Type":"Describe/Explain","Question":"Explain the difference between transverse and longitudinal waves.","Answer":"Transverse: oscillations perpendicular to energy transfer (e.g. light). Longitudinal: oscillations parallel to energy transfer, forming compressions and rarefactions (e.g. sound)."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"18","Question_Type":"Describe/Explain","Question":"Describe the Doppler effect with an example.","Answer":"Observed frequency changes when source moves relative to observer. E.g. siren sounds higher pitched approaching, lower pitched receding."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Describe total internal reflection in optical fibres.","Answer":"Light hits the fibre wall at more than the critical angle, so it is totally internally reflected and travels along the fibre with no loss into the surroundings."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Explain uses and dangers of ultraviolet radiation.","Answer":"Uses: fluorescent lamps. Dangers: causes skin cancer and eye damage. Protection: sunscreen and UV-blocking glasses."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Explain uses and dangers of gamma rays.","Answer":"Uses: sterilising food/equipment. Dangers: ionising; can cause cancer and mutations. Protection: thick lead or concrete."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"22","Question_Type":"Describe/Explain","Question":"State the law of reflection and describe it for a plane mirror.","Answer":"Angle of incidence = angle of reflection (from normal). A plane mirror forms a laterally inverted image the same size, as far behind the mirror as the object is in front."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Describe the electromagnetic spectrum from longest to shortest wavelength.","Answer":"Radio → microwave → infrared → visible (red–violet) → UV → X-rays → gamma. Frequency increases; all travel at 3×10⁸ m/s in free space."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Explain how an oscilloscope and microphone display sound wave properties.","Answer":"Microphone converts sound to electrical signal. Oscilloscope shows a waveform: amplitude = loudness; time period (from time-base) gives frequency = pitch."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Explain why microwaves can be dangerous to human tissue.","Answer":"Microwaves are absorbed by water in body tissue, causing internal heating that can burn cells."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Describe how information is transmitted by radio waves.","Answer":"An oscillating electrical signal in a transmitter aerial produces radio waves. They travel at light speed and are detected by a receiving aerial, which decodes the signal."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"27","Question_Type":"Describe/Explain","Question":"Explain pitch and loudness in terms of wave properties.","Answer":"Pitch = frequency (higher f → higher pitch). Loudness = amplitude (larger amplitude → louder)."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"28","Question_Type":"Describe/Explain","Question":"Explain total internal reflection and when it occurs.","Answer":"TIR occurs when light in a denser medium hits the boundary at an angle greater than the critical angle. All light reflects back; none refracts out."},{"Topic":"Waves","Topic_Number":"3","Question_Number":"29","Question_Type":"Calculation","Question":"An EM wave has period 5 × 10⁻⁹ s. Calculate its frequency.","Answer":"f = 1 ÷ (5×10⁻⁹) = 2×10⁸ Hz"},{"Topic":"Waves","Topic_Number":"3","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Explain how X-rays are used in medicine and a precaution against risks.","Answer":"X-rays pass through soft tissue but are absorbed by bone, creating shadow images of internal structures. Precaution: limit exposure time; use lead aprons to shield other body parts."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"1","Question_Type":"Define","Question":"Define 'efficiency' of an energy transfer.","Answer":"Efficiency = (useful energy output ÷ total energy input) × 100%."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"2","Question_Type":"Define","Question":"Define 'power'.","Answer":"Power is the rate of energy transfer. P = W/t, measured in watts (W)."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"3","Question_Type":"Define","Question":"Define 'work done'.","Answer":"Work done is the energy transferred when a force moves through a distance in its direction. W = F × d, in joules."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"4","Question_Type":"Define","Question":"Define 'gravitational potential energy'.","Answer":"GPE is energy stored due to position in a gravitational field. GPE = mgh."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"5","Question_Type":"Define","Question":"Define 'kinetic energy'.","Answer":"KE is energy due to motion. KE = ½mv²."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"6","Question_Type":"State Formula","Question":"State the formula linking work done (W), force (F) and distance (d).","Answer":"W = F × d"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"7","Question_Type":"State Formula","Question":"State the formula for gravitational potential energy.","Answer":"GPE = m × g × h"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"8","Question_Type":"State Formula","Question":"State the formula for kinetic energy.","Answer":"KE = ½ × m × v²"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"9","Question_Type":"State Formula","Question":"State the formula linking power (P), work done (W) and time (t).","Answer":"P = W/t"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"10","Question_Type":"State Formula","Question":"State the formula for efficiency.","Answer":"Efficiency = (useful energy output ÷ total energy input) × 100%"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"11","Question_Type":"Calculation","Question":"A force of 200 N moves an object 5 m. Calculate the work done.","Answer":"W = 200 × 5 = 1000 J"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"12","Question_Type":"Calculation","Question":"A 2 kg ball is lifted 3 m. Calculate the GPE gained (g = 10 N/kg).","Answer":"GPE = 2 × 10 × 3 = 60 J"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"13","Question_Type":"Calculation","Question":"A 1500 kg car travels at 20 m/s. Calculate its KE.","Answer":"KE = ½ × 1500 × 400 = 300 000 J"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"14","Question_Type":"Calculation","Question":"A machine does 6000 J in 30 s. Calculate its power.","Answer":"P = 6000 ÷ 30 = 200 W"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"15","Question_Type":"Calculation","Question":"Input = 500 J, useful output = 350 J. Calculate efficiency.","Answer":"Efficiency = (350 ÷ 500) × 100% = 70%"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"16","Question_Type":"Calculation","Question":"60 kg person climbs 4 m stairs in 8 s (g=10). Calculate useful power.","Answer":"GPE = 60×10×4 = 2400 J  →  P = 2400 ÷ 8 = 300 W"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"17","Question_Type":"Calculation","Question":"A 0.5 kg ball falls 5 m from rest. Calculate speed on hitting the ground (g=10).","Answer":"v² = 2×10×5 = 100  →  v = 10 m/s"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"18","Question_Type":"Calculation","Question":"A 2 kW heater runs for 4 hours. How much energy is transferred?","Answer":"E = 2000 × 14 400 = 28 800 000 J = 28.8 MJ"},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Describe thermal energy transfer by conduction.","Answer":"Hotter particles vibrate more and pass energy to neighbours by collision. In metals, free electrons also carry energy, making metals good conductors."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Explain convection heating a room with a radiator.","Answer":"Radiator warms air → air rises (less dense) → cool air descends to replace it → convection current circulates warm air around the room."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Describe energy transfers in a coal-fired power station.","Answer":"Chemical → thermal (burning) → thermal in steam → kinetic (turbines) → electrical (generator). Each stage wastes some energy as heat."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"22","Question_Type":"Describe/Explain","Question":"Explain what a Sankey diagram shows.","Answer":"A Sankey diagram shows energy inputs and outputs; arrow width is proportional to energy. The input splits into useful output and wasted output arrows."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Describe one advantage and one disadvantage of wind turbines.","Answer":"Advantage: renewable, no CO₂ during operation. Disadvantage: only generate when wind blows (unreliable); noisy and visually intrusive."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Describe one advantage and one disadvantage of nuclear power.","Answer":"Advantage: large output, no CO₂ during operation. Disadvantage: radioactive waste dangerous for thousands of years; expensive safe disposal required."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Explain how solar cells generate electricity.","Answer":"Solar cells convert light energy directly to electrical energy via the photovoltaic effect in semiconductors. No fuel needed; output depends on sunlight."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Explain how double-glazing reduces thermal energy transfer.","Answer":"Two glass panes with a trapped air/gas gap reduce conduction (air is a poor conductor) and eliminate convection in the sealed gap. Reflective coatings also reduce radiation."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"27","Question_Type":"Describe/Explain","Question":"Explain how surface colour and texture affect thermal radiation.","Answer":"Dark, matt surfaces are better emitters and absorbers. Light, shiny surfaces emit and absorb poorly and reflect radiation well."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"28","Question_Type":"Describe/Explain","Question":"Explain the principle of conservation of energy.","Answer":"Energy cannot be created or destroyed — only transferred from one form to another. Total energy always remains constant."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"29","Question_Type":"Describe/Explain","Question":"Describe energy transfers in geothermal electricity generation.","Answer":"Thermal energy in hot rocks heats water to steam → steam drives turbines (kinetic) → turbines turn generators → electrical energy."},{"Topic":"Energy Resources and Transfers","Topic_Number":"4","Question_Number":"30","Question_Type":"Calculation","Question":"A lamp takes 100 J in; 15 J comes out as light. Calculate efficiency.","Answer":"Efficiency = (15 ÷ 100) × 100% = 15%"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"1","Question_Type":"Define","Question":"Define 'density'.","Answer":"Density is mass per unit volume: ρ = m/V, measured in kg/m³."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"2","Question_Type":"Define","Question":"Define 'pressure' in a fluid.","Answer":"Pressure is force per unit area: p = F/A, measured in pascals (Pa)."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"3","Question_Type":"Define","Question":"Define 'specific heat capacity'.","Answer":"Specific heat capacity (c) is the energy needed to raise 1 kg of a substance by 1°C, measured in J/kg°C."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"4","Question_Type":"Define","Question":"Define 'absolute zero'.","Answer":"Absolute zero is −273°C (0 K), where particles have minimum kinetic energy and gas pressure would be zero."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"5","Question_Type":"Define","Question":"Define Boyle's Law.","Answer":"At constant temperature, pressure is inversely proportional to volume for a fixed mass of gas. p₁V₁ = p₂V₂."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"6","Question_Type":"State Formula","Question":"State the formula for density.","Answer":"ρ = m/V"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"7","Question_Type":"State Formula","Question":"State the formula linking pressure, force and area.","Answer":"p = F/A"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"8","Question_Type":"State Formula","Question":"State the formula for pressure in a liquid column.","Answer":"p = h × ρ × g"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"9","Question_Type":"State Formula","Question":"State the specific heat capacity formula.","Answer":"ΔQ = m × c × ΔT"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"10","Question_Type":"State Formula","Question":"State the pressure–temperature law for a gas at constant volume.","Answer":"p₁/T₁ = p₂/T₂"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"11","Question_Type":"Calculation","Question":"A block: mass 500 g, volume 200 cm³. Calculate its density in kg/m³.","Answer":"m = 0.5 kg, V = 2×10⁻⁴ m³  →  ρ = 0.5 ÷ 2×10⁻⁴ = 2500 kg/m³"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"12","Question_Type":"Calculation","Question":"80 N on an area of 0.02 m². Calculate the pressure.","Answer":"p = 80 ÷ 0.02 = 4000 Pa"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"13","Question_Type":"Calculation","Question":"Pressure at 3 m depth in water (ρ=1000 kg/m³, g=10 N/kg).","Answer":"p = 3 × 1000 × 10 = 30 000 Pa"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"14","Question_Type":"Calculation","Question":"Gas at 100 kPa occupies 2 L. Pressure increases to 200 kPa. New volume?","Answer":"p₁V₁ = p₂V₂  →  V₂ = 1 L"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"15","Question_Type":"Calculation","Question":"Gas at 300 K, 150 kPa heated to 450 K at constant volume. New pressure?","Answer":"p₂ = 150 × 450/300 = 225 kPa"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"16","Question_Type":"Calculation","Question":"Energy to heat 2 kg water from 20°C to 100°C (c = 4200 J/kg°C).","Answer":"ΔQ = 2 × 4200 × 80 = 672 000 J"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"17","Question_Type":"Calculation","Question":"Convert 25°C to Kelvin.","Answer":"T = 25 + 273 = 298 K"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"18","Question_Type":"Calculation","Question":"Convert 350 K to Celsius.","Answer":"T = 350 − 273 = 77°C"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Describe particle arrangement in a solid.","Answer":"Particles closely packed in a regular lattice, vibrating about fixed positions. Strong forces hold them in place."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Describe particle arrangement in a gas.","Answer":"Particles far apart, negligible forces (except during collisions), moving randomly and rapidly in all directions."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Explain why heating a gas at constant volume increases pressure.","Answer":"Higher temperature → higher average KE → molecules move faster → more frequent, harder collisions with walls → increased pressure."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"22","Question_Type":"Describe/Explain","Question":"Explain evaporation at a molecular level.","Answer":"Fastest molecules at the surface escape intermolecular forces. Their loss lowers the average KE of remaining molecules, cooling the liquid."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Explain the difference between boiling and evaporation.","Answer":"Boiling occurs at a fixed temperature throughout the liquid (forming bubbles). Evaporation occurs at any temperature at the surface only."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Explain why a temperature–time graph is flat during a change of state.","Answer":"Energy goes into breaking intermolecular bonds, not increasing KE. Temperature (related to KE) stays constant until the change of state completes."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Explain the Kelvin scale and its use in gas laws.","Answer":"Kelvin starts at absolute zero (0 K = −273°C). Gas laws use Kelvin because pressure and volume are directly proportional to Kelvin temperature."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Explain how gas molecules exert pressure on container walls.","Answer":"Molecules collide with the walls continuously. Each collision exerts a tiny force; the huge number of collisions per second produces a steady, measurable pressure."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"27","Question_Type":"Describe/Explain","Question":"Explain why increasing gas volume at constant temperature lowers pressure.","Answer":"Larger volume → molecules travel further between wall collisions → fewer collisions per second → smaller force on walls → lower pressure."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"28","Question_Type":"Describe/Explain","Question":"Describe changes of state heating ice to steam.","Answer":"Ice → melts at 0°C → water → boils at 100°C → steam. Temperature is constant during each change of state while bonds break."},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"29","Question_Type":"Calculation","Question":"0.5 kg iron (c = 450 J/kg°C) cools from 200°C to 50°C. Energy released?","Answer":"ΔQ = 0.5 × 450 × 150 = 33 750 J"},{"Topic":"Solids Liquids and Gases","Topic_Number":"5","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Explain why Kelvin temperature is proportional to average molecular KE.","Answer":"Kelvin starts at absolute zero where KE = 0. Both KE and T start from zero and increase together, so T ∝ average KE."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"1","Question_Type":"Define","Question":"Define 'magnetic field line'.","Answer":"A line showing the direction a free north pole would move; field lines run from N to S outside a magnet, indicating direction and strength."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"2","Question_Type":"Define","Question":"Define 'electromagnet'.","Answer":"A temporary magnet made by passing current through a solenoid. The field only exists while current flows."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"3","Question_Type":"Define","Question":"Distinguish magnetically hard and soft materials.","Answer":"Hard (e.g. steel): hard to magnetise, retains magnetism → permanent magnets. Soft (e.g. iron): easy to magnetise and demagnetise → electromagnets/transformer cores."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"4","Question_Type":"Define","Question":"Define 'electromagnetic induction'.","Answer":"The production of a voltage (and current if circuit is complete) when a conductor moves through a magnetic field, or the field through it changes."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"5","Question_Type":"State Formula","Question":"State the transformer voltage equation.","Answer":"Vp/Vs = Np/Ns"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"6","Question_Type":"State Formula","Question":"State the transformer power equation for 100% efficiency.","Answer":"Vp × Ip = Vs × Is"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"7","Question_Type":"Calculation","Question":"Transformer: 500 primary turns, 100 secondary, 230 V primary. Calculate secondary voltage.","Answer":"Vs = 230 × 100/500 = 46 V"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"8","Question_Type":"Calculation","Question":"Step-up: 25 V primary, 250 V secondary, 4 A primary current. Calculate secondary current.","Answer":"Is = (25 × 4) ÷ 250 = 0.4 A"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"9","Question_Type":"Calculation","Question":"Transformer: 200 primary turns, steps down 400 V to 20 V. Calculate secondary turns.","Answer":"Ns = 200 × 20/400 = 10 turns"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"10","Question_Type":"Calculation","Question":"Electricity transmitted at 132 000 V and 100 A. Calculate the power.","Answer":"P = 132 000 × 100 = 13.2 MW"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"11","Question_Type":"Describe/Explain","Question":"Explain why a current-carrying wire in a magnetic field experiences a force.","Answer":"The wire's field interacts with the external field. Combined field is stronger on one side and weaker on the other → resultant force (motor effect)."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"12","Question_Type":"Describe/Explain","Question":"Describe how a d.c. motor works.","Answer":"Current in a coil in a magnetic field creates forces on opposite sides (left-hand rule) → turning effect. Split-ring commutator reverses current every half-turn to maintain rotation."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"13","Question_Type":"Describe/Explain","Question":"Explain how a transformer changes a.c. voltage.","Answer":"A.C. in primary creates a changing field in the iron core, inducing A.C. in the secondary. Vp/Vs = Np/Ns: more secondary turns → higher voltage."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"14","Question_Type":"Describe/Explain","Question":"Explain use of step-up and step-down transformers in the National Grid.","Answer":"Step-up raises voltage (reduces current) → less power wasted as heat in cables (P = I²R). Step-down reduces voltage to safe levels for consumers."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"15","Question_Type":"Describe/Explain","Question":"State and explain Fleming's left-hand rule.","Answer":"Left hand: First finger = Field (N→S), seCond finger = Current direction, thuMb = Motion (force direction), all at right angles."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"16","Question_Type":"Describe/Explain","Question":"Describe factors affecting the force on a current-carrying conductor in a magnetic field.","Answer":"Force increases with: greater field strength, larger current, longer conductor in field. Force is maximum when wire is perpendicular to field; zero when parallel."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"17","Question_Type":"Describe/Explain","Question":"Explain how electromagnetic induction produces a voltage in a coil.","Answer":"Voltage is induced when magnetic flux through the coil changes — by moving the coil, moving a magnet near it, or changing current in a nearby coil. More turns, faster movement, or stronger field increase the voltage."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"18","Question_Type":"Describe/Explain","Question":"Describe how a generator produces alternating current.","Answer":"A coil rotating in a magnetic field cuts field lines, inducing a voltage. Voltage is maximum when coil cuts lines most rapidly (perpendicular) and zero when parallel to field, producing an alternating output."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Explain the force on a charged particle in a magnetic field.","Answer":"A moving charge is equivalent to a current. A magnetic force acts on it unless it moves parallel to the field, just like a current-carrying wire."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Describe how magnetism is induced in a material.","Answer":"Placing magnetic material in a field aligns its magnetic domains with the field. Soft materials lose this when the field is removed; hard materials retain it."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Describe the magnetic field around a straight current-carrying wire.","Answer":"Concentric circles around the wire. Direction given by the right-hand rule: thumb points in current direction, fingers curl in field direction."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"22","Question_Type":"Describe/Explain","Question":"Describe the field inside a solenoid.","Answer":"Inside: uniform, parallel field lines along the axis (like inside a bar magnet). Outside: pattern similar to a bar magnet with N and S poles at the ends."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"23","Question_Type":"Calculation","Question":"Transformer: 1000 primary turns, 230 V steps up to 11 500 V. How many secondary turns?","Answer":"Ns = 1000 × 11500/230 = 50 000 turns"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"24","Question_Type":"Calculation","Question":"100% efficient transformer: 240 V primary, 12 V secondary, 5 A secondary. Primary current?","Answer":"Ip = (12 × 5) ÷ 240 = 0.25 A"},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Explain why only a.c. works in a transformer.","Answer":"A transformer needs a changing magnetic flux to induce a voltage. A.C. continuously changes direction, creating a changing field. D.C. gives a constant field — no induction."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Describe the structure of a transformer.","Answer":"Two coils wound on a laminated soft iron core. Laminations reduce energy loss from eddy currents."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"27","Question_Type":"Describe/Explain","Question":"How does a loudspeaker use the motor effect?","Answer":"A.C. audio signal through a coil in a magnetic field → varying force on coil → coil and cone vibrate → air pressure variations → sound."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"28","Question_Type":"Describe/Explain","Question":"Explain factors affecting induced voltage in a generator.","Answer":"Induced voltage increases with: faster rotation, stronger field, more turns on coil, larger coil area — all increase the rate of flux cutting."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"29","Question_Type":"Calculation","Question":"1200 W hairdryer at 230 V. Calculate current and recommend a fuse.","Answer":"I = 1200 ÷ 230 ≈ 5.2 A  →  13 A fuse."},{"Topic":"Magnetism and Electromagnetism","Topic_Number":"6","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Describe how two magnets produce a uniform field.","Answer":"Place opposite poles facing each other a short distance apart. Field lines between them are straight and parallel → uniform field."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"1","Question_Type":"Define","Question":"Define 'radioactive decay'.","Answer":"Spontaneous random emission of ionising radiation (α, β or γ) from an unstable nucleus to become more stable."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"2","Question_Type":"Define","Question":"Define 'half-life'.","Answer":"Time for the activity (or number of radioactive nuclei) to halve. It is constant for a given isotope."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"3","Question_Type":"Define","Question":"Define 'isotope'.","Answer":"Atoms of the same element (same proton number) with different numbers of neutrons (different mass numbers)."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"4","Question_Type":"Define","Question":"Define 'background radiation'.","Answer":"Low-level ionising radiation always present from natural sources (radon, cosmic rays, food) and artificial sources (medical procedures)."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"5","Question_Type":"Define","Question":"Distinguish between irradiation and contamination.","Answer":"Irradiation: exposure to radiation from an external source; the body does not become radioactive. Contamination: radioactive material on/inside the body, giving continued exposure."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"6","Question_Type":"State Formula","Question":"What changes during alpha decay?","Answer":"Mass number decreases by 4; atomic number decreases by 2. A ⁴₂He particle is emitted."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"7","Question_Type":"State Formula","Question":"What changes during beta-minus decay?","Answer":"A neutron → proton + electron. Mass number unchanged; atomic number increases by 1. A ⁰₋₁e particle is emitted."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"8","Question_Type":"Calculation","Question":"Half-life = 8 days; initial activity = 1600 Bq. Activity after 24 days?","Answer":"3 half-lives: 1600 → 800 → 400 → 200 Bq"},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"9","Question_Type":"Calculation","Question":"6400 atoms; half-life = 5 years. Atoms remaining after 20 years?","Answer":"4 half-lives: 6400/16 = 400 atoms"},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"10","Question_Type":"Calculation","Question":"Initial activity 480 Bq; after 30 min it is 60 Bq. Calculate the half-life.","Answer":"480→240→120→60 (3 half-lives in 30 min)  →  half-life = 10 minutes"},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"11","Question_Type":"Describe/Explain","Question":"Describe properties of alpha particles.","Answer":"2 protons + 2 neutrons (helium nucleus); charge +2; strongly ionising; stopped by a few cm of air or paper."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"12","Question_Type":"Describe/Explain","Question":"Describe properties of beta-minus particles.","Answer":"Fast-moving electrons; negligible mass; charge −1; moderately ionising; stopped by a few mm of aluminium."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"13","Question_Type":"Describe/Explain","Question":"Describe properties of gamma rays.","Answer":"High-energy EM waves; no mass; no charge; weakly ionising; highly penetrating (reduced but not stopped by cm of lead or metres of concrete)."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"14","Question_Type":"Describe/Explain","Question":"Explain a chain reaction in a nuclear reactor.","Answer":"U-235 absorbs a neutron → splits → releases energy + 2–3 neutrons → these cause further fissions → self-sustaining chain reaction (controlled in a reactor; uncontrolled in a bomb)."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"15","Question_Type":"Describe/Explain","Question":"Describe the roles of control rods and moderator.","Answer":"Moderator (graphite/water) slows neutrons to speeds that trigger fission. Control rods (boron) absorb neutrons; raised/lowered to control fission rate; fully lowered = shut down."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"16","Question_Type":"Describe/Explain","Question":"Explain the difference between fusion and fission.","Answer":"Fission: large nucleus splits → two smaller nuclei + energy. Fusion: two small nuclei combine → larger nucleus + energy. Fusion yields more energy per kg and less radioactive waste."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"17","Question_Type":"Describe/Explain","Question":"Explain why fusion doesn't occur at low temperatures.","Answer":"Positive nuclei repel each other electrostatically. Extremely high temperatures (~10⁷ K) and pressures are needed to force them close enough for the strong nuclear force to take over."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"18","Question_Type":"Describe/Explain","Question":"Describe dangers of ionising radiation to living organisms.","Answer":"Ionisation breaks DNA strands → mutations → cancer. High doses destroy cells faster than they can be repaired → radiation sickness and death."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Explain why radioactive decay is 'random'.","Answer":"It is impossible to predict which nucleus will decay next or when. Each nucleus decays independently; no external conditions (temperature, pressure) affect the rate."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Describe how a Geiger-Müller tube detects radiation.","Answer":"Radiation ionises gas inside the tube. Ions are accelerated by the electric field, producing a pulse of current. Each pulse is counted to give activity in Bq."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Describe uses of radioactivity in medicine.","Answer":"Tracers (gamma emitters injected → camera images organ function); radiotherapy (kills cancer cells); sterilisation of surgical equipment."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"22","Question_Type":"Describe/Explain","Question":"Explain problems with radioactive waste disposal.","Answer":"Waste remains hazardous for thousands of years. Must be stored in shielded containers deep underground to prevent contamination. Requires long-term monitoring at great cost."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Explain atomic number and mass number.","Answer":"Atomic number = number of protons (defines element). Mass number = protons + neutrons. Neutrons = mass number − atomic number."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Describe the structure of an atom.","Answer":"Tiny central nucleus with protons (+) and neutrons (no charge). Electrons (−, negligible mass) orbit in shells. Most of the atom is empty space."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Explain why U-235 fission releases energy.","Answer":"The fission products have slightly less total mass than the original nucleus + neutron. This mass difference converts to energy (E = mc²), appearing as kinetic energy of products."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"26","Question_Type":"Calculation","Question":"U-238 undergoes alpha decay. Write the nuclear equation.","Answer":"²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂He  (Thorium-234 + alpha particle)"},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"27","Question_Type":"Calculation","Question":"C-14 undergoes beta-minus decay. Write the nuclear equation.","Answer":"¹⁴₆C → ¹⁴₇N + ⁰₋₁e  (Nitrogen-14 + beta particle)"},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"28","Question_Type":"Calculation","Question":"Initial activity 3200 Bq; after 4 half-lives, what is the activity?","Answer":"3200 × (½)⁴ = 3200/16 = 200 Bq"},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"29","Question_Type":"Describe/Explain","Question":"Describe sources of background radiation.","Answer":"Earth: radon gas (rocks), gamma from soil, radioactive isotopes in food/water, carbon-14 in organisms. Space: cosmic rays from Sun and stars."},{"Topic":"Radioactivity and Particles","Topic_Number":"7","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Explain advantages of nuclear fusion as a future energy source.","Answer":"Fuel (hydrogen isotopes) is abundant in seawater. Produces no CO₂ and far less radioactive waste than fission. Enormous energy per reaction. Challenge: sustaining extreme temperatures needed."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"1","Question_Type":"Define","Question":"Define 'galaxy'.","Answer":"A large collection of billions of stars held together by gravity. Our solar system is in the Milky Way; the universe contains billions of galaxies."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"2","Question_Type":"Define","Question":"Define 'red-shift'.","Answer":"The increase in observed wavelength of light from a galaxy moving away from us. It is evidence for the expansion of the universe."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"3","Question_Type":"Define","Question":"Define 'absolute magnitude'.","Answer":"The true brightness of a star — the apparent brightness it would have at a standard distance of 10 parsecs."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"4","Question_Type":"Define","Question":"Define 'nebula'.","Answer":"A large cloud of gas (mainly hydrogen) and dust from which stars form when gravity causes collapse."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"5","Question_Type":"Define","Question":"Define 'main sequence star'.","Answer":"A stable star where outward radiation pressure from fusion balances inward gravitational force. The Sun is a main sequence star."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"6","Question_Type":"State Formula","Question":"State the formula linking orbital speed (v), radius (r) and period (T).","Answer":"v = (2πr) / T"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"7","Question_Type":"State Formula","Question":"State the red-shift formula.","Answer":"Δλ/λ₀ = v/c"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"8","Question_Type":"Calculation","Question":"Planet orbits at r = 1.5×10¹¹ m, T = 3.15×10⁷ s. Calculate orbital speed.","Answer":"v = (2π × 1.5×10¹¹) ÷ 3.15×10⁷ ≈ 3.0×10⁴ m/s"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"9","Question_Type":"Calculation","Question":"Reference wavelength 500 nm; observed 510 nm. Calculate recession velocity (c = 3×10⁸).","Answer":"v = 3×10⁸ × 10/500 = 6×10⁶ m/s"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"10","Question_Type":"Calculation","Question":"Moon: v = 1000 m/s, T = 1.2×10⁶ s. Calculate orbital radius.","Answer":"r = vT/(2π) = (1000 × 1.2×10⁶)/(2π) ≈ 1.91×10⁸ m"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"11","Question_Type":"Describe/Explain","Question":"Describe the life cycle of a Sun-like star.","Answer":"Nebula → main sequence (H fusion, billions of years) → red giant (H exhausted, He fusion) → planetary nebula (outer layers shed) → white dwarf (cooling remnant)."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"12","Question_Type":"Describe/Explain","Question":"Describe the life cycle of a massive star.","Answer":"Nebula → main sequence → red supergiant → supernova (explosion) → neutron star or black hole (if very massive). Supernova disperses heavy elements."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"13","Question_Type":"Describe/Explain","Question":"Explain how star colour relates to surface temperature.","Answer":"Hotter stars → shorter wavelengths → blue-white. Cooler stars → longer wavelengths → red/orange. Peak emission wavelength decreases with increasing temperature."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"14","Question_Type":"Describe/Explain","Question":"Explain how gravity keeps planets in orbit.","Answer":"The Sun's gravity acts as centripetal force, continuously changing the planet's direction. Without gravity, planets would travel in straight lines."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"15","Question_Type":"Describe/Explain","Question":"Compare orbits of comets and planets.","Answer":"Planets: nearly circular, same plane, steady speed. Comets: highly elliptical, often inclined, fast near Sun and slow far away."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"16","Question_Type":"Describe/Explain","Question":"Explain why red-shift supports the expanding universe.","Answer":"All distant galaxies show red-shift — they are moving away. The further the galaxy, the greater the red-shift (faster recession). This is consistent with expansion in all directions from the Big Bang."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"17","Question_Type":"Describe/Explain","Question":"Describe CMB radiation and its support for the Big Bang.","Answer":"CMB fills the universe uniformly — it is the cooled remnant heat of the Big Bang, stretched to microwave wavelengths as the universe expanded. Its existence strongly supports the Big Bang."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"18","Question_Type":"Describe/Explain","Question":"Explain the evidence for the Big Bang.","Answer":"(1) Red-shift: galaxies receding in all directions → universe expanding → extrapolate to a single point origin. (2) CMB: remnant radiation from the initial hot dense state, filling all space."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"19","Question_Type":"Describe/Explain","Question":"Describe the role of fusion in main sequence stars.","Answer":"Hydrogen nuclei fuse to form helium, releasing enormous energy as radiation. This creates outward pressure that balances gravity, keeping the star stable."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"20","Question_Type":"Describe/Explain","Question":"Explain why gravitational field strength varies between planets.","Answer":"g = GM/r². More massive planets have stronger g. Smaller/less massive planets have weaker g. E.g. g_Earth ≈ 10 N/kg; g_Moon ≈ 1.6 N/kg."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"21","Question_Type":"Describe/Explain","Question":"Explain main sequence stability.","Answer":"Inward gravitational force is exactly balanced by outward radiation pressure from fusion. This equilibrium is maintained for millions–billions of years."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"22","Question_Type":"Describe/Explain","Question":"Describe the Hertzsprung–Russell (HR) diagram.","Answer":"Plots luminosity vs surface temperature. Most stars lie on a diagonal main sequence band. Giants/supergiants top-right; white dwarfs bottom-left."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"23","Question_Type":"Describe/Explain","Question":"Explain the Doppler effect for light from galaxies.","Answer":"Moving away → light waves stretched → red-shift. Moving towards → waves compressed → blue-shift. The shift allows astronomers to calculate galaxy speeds."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"24","Question_Type":"Describe/Explain","Question":"Explain how artificial satellites stay in orbit.","Answer":"The satellite has enough tangential speed that as it falls towards Earth under gravity, Earth's curved surface falls away at the same rate. Gravity = centripetal force; no fuel needed."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"25","Question_Type":"Describe/Explain","Question":"Describe what happens when a Sun-like star leaves the main sequence.","Answer":"Core H exhausted → fusion slows → gravity compresses core → outer layers expand/cool → red giant → He fusion begins → planetary nebula → white dwarf."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"26","Question_Type":"Describe/Explain","Question":"Explain why massive stars end in supernova.","Answer":"When fusion fuel is exhausted, radiation pressure fails. Gravity causes sudden core collapse → catastrophic rebound explosion = supernova, ejecting the outer layers."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"27","Question_Type":"Calculation","Question":"Orbital speed 2.5×10⁴ m/s, radius 2×10¹¹ m. Calculate the orbital period.","Answer":"T = 2πr/v = (2π × 2×10¹¹) ÷ 2.5×10⁴ ≈ 5.03×10⁷ s"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"28","Question_Type":"Calculation","Question":"Reference wavelength 656 nm; observed 670 nm. Calculate recession velocity.","Answer":"v = (14/656) × 3×10⁸ ≈ 6.4×10⁶ m/s"},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"29","Question_Type":"Describe/Explain","Question":"Explain why comets travel fastest near the Sun.","Answer":"As a comet falls toward the Sun, GPE converts to KE → speed increases. Conservation of energy: maximum KE (minimum GPE) at closest approach."},{"Topic":"Astrophysics","Topic_Number":"8","Question_Number":"30","Question_Type":"Describe/Explain","Question":"Explain the structure of the universe from smallest to largest scale.","Answer":"Moons → planets → stars → galaxies → galaxy clusters → superclusters. The universe contains ~2 trillion galaxies across its observable extent."}];
+
+// ═══════════════════════════════════════════════════════
+//  TOPIC CONFIG
+// ═══════════════════════════════════════════════════════
+const TOPIC_CONFIG = [
+  { name: "Forces and Motion",             icon: "⚡", cls: "topic-forces" },
+  { name: "Electricity",                   icon: "🔌", cls: "topic-electricity" },
+  { name: "Waves",                         icon: "〰️", cls: "topic-waves" },
+  { name: "Energy Resources and Transfers",icon: "🔋", cls: "topic-energy" },
+  { name: "Solids Liquids and Gases",      icon: "🧪", cls: "topic-solids" },
+  { name: "Magnetism and Electromagnetism",icon: "🧲", cls: "topic-magnetism" },
+  { name: "Radioactivity and Particles",   icon: "☢️", cls: "topic-radioactivity" },
+  { name: "Astrophysics",                  icon: "🌌", cls: "topic-astrophysics" },
+];
+
+const topicCounts = {};
+TOPIC_CONFIG.forEach(t => topicCounts[t.name] = 5);
+
+// ═══════════════════════════════════════════════════════
+//  BUILD TOPIC LIST
+// ═══════════════════════════════════════════════════════
+const listEl = document.getElementById('topicsList');
+TOPIC_CONFIG.forEach((t, i) => {
+  const avail = QUESTIONS.filter(q => q.Topic === t.name).length;
+  const row = document.createElement('div');
+  row.className = 'topic-row';
+  row.id = `row-${i}`;
+  row.innerHTML = `
+    <div class="topic-toggle"></div>
+    <div class="topic-icon-label" onclick="toggleTopic(${i})">
+      <span class="topic-emoji">${t.icon}</span>
+      <span class="topic-name">${t.name}</span>
+    </div>
+    <span class="topic-total">${avail} available</span>
+    <div class="stepper">
+      <button class="stepper-btn" onclick="changeCount(event,${i},-1)">−</button>
+      <span class="stepper-val" id="count-${i}">5</span>
+      <button class="stepper-btn" onclick="changeCount(event,${i},+1)">+</button>
+    </div>`;
+  // clicking the toggle box or anywhere on row (except stepper) toggles
+  row.addEventListener('click', (e) => {
+    if (!e.target.closest('.stepper') && !e.target.closest('.topic-icon-label')) toggleTopic(i);
+  });
+  row.querySelector('.topic-toggle').addEventListener('click', () => toggleTopic(i));
+  listEl.appendChild(row);
+});
+
+function toggleTopic(i) {
+  document.getElementById(`row-${i}`).classList.toggle('active');
+  updateSummary();
+}
+
+function changeCount(e, i, delta) {
+  e.stopPropagation();
+  const t = TOPIC_CONFIG[i];
+  const avail = QUESTIONS.filter(q => q.Topic === t.name).length;
+  topicCounts[t.name] = Math.max(1, Math.min(avail, (topicCounts[t.name] || 1) + delta));
+  document.getElementById(`count-${i}`).textContent = topicCounts[t.name];
+  updateSummary();
+}
+
+function selectAll()  { TOPIC_CONFIG.forEach((_, i) => document.getElementById(`row-${i}`).classList.add('active'));    updateSummary(); }
+function selectNone() { TOPIC_CONFIG.forEach((_, i) => document.getElementById(`row-${i}`).classList.remove('active')); updateSummary(); }
+function setAllCounts(n) {
+  TOPIC_CONFIG.forEach((t, i) => {
+    const avail = QUESTIONS.filter(q => q.Topic === t.name).length;
+    topicCounts[t.name] = Math.min(n, avail);
+    document.getElementById(`count-${i}`).textContent = topicCounts[t.name];
+  });
+  updateSummary();
+}
+
+function getActiveTopics() {
+  return TOPIC_CONFIG.filter((_, i) => document.getElementById(`row-${i}`).classList.contains('active'));
+}
+
+function updateSummary() {
+  const active = getActiveTopics();
+  const total = active.reduce((s, t) => s + topicCounts[t.name], 0);
+  document.getElementById('totalCount').textContent = total;
+
+  const chips = document.getElementById('summaryChips');
+  chips.innerHTML = active.length
+    ? active.map(t => `<span class="summary-chip">${t.icon} ${t.name.split(' ')[0]} ×${topicCounts[t.name]}</span>`).join('')
+    : '<span style="color:#475569;font-size:0.82rem">No topics selected</span>';
+
+  document.getElementById('generateBtn').disabled = (total === 0);
+}
+updateSummary();
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function topicCfg(name) { return TOPIC_CONFIG.find(t => t.name === name) || {}; }
+
+let currentQuestions = [];
+
+// ═══════════════════════════════════════════════════════
+//  GENERATE
+// ═══════════════════════════════════════════════════════
+function generateQuiz() {
+  const active = getActiveTopics();
+  if (!active.length) return;
+  currentQuestions = [];
+  active.forEach(t => {
+    const pool = shuffle(QUESTIONS.filter(q => q.Topic === t.name));
+    currentQuestions.push(...pool.slice(0, topicCounts[t.name]));
+  });
+  renderAll();
+}
+
+function renderAll() {
+  const container = document.getElementById('questionsList');
+  container.innerHTML = '';
+  currentQuestions.forEach((q, i) => container.appendChild(buildCard(q, i)));
+  document.getElementById('qCount').textContent = `(${currentQuestions.length})`;
+  document.getElementById('questionsSection').classList.add('visible');
+  document.getElementById('setupPanel').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildCard(q, i) {
+  const cfg = topicCfg(q.Topic);
+  const card = document.createElement('div');
+  card.className = 'question-card';
+  card.id = `card-${i}`;
+  card.innerHTML = buildCardInner(q, i, cfg);
+  return card;
+}
+
+function buildCardInner(q, i, cfg) {
+  return `
+    <div class="card-inner appearing">
+      <div class="card-meta">
+        <span class="q-number">Q${i + 1}</span>
+        <span class="q-topic ${cfg.cls || ''}">${cfg.icon || ''} ${q.Topic}</span>
+        <span class="q-type">${q.Question_Type}</span>
+        <button class="btn-randomise" onclick="randomiseCard(${i})" title="Get a different question from the same topic">
+          <span class="dice">🎲</span> New Question
+        </button>
+      </div>
+      <div class="question-text">${q.Question}</div>
+      <div class="card-footer">
+        <button class="btn-answer" onclick="toggleAnswer(this)">
+          <span>▶</span> Show Answer
+        </button>
+      </div>
+      <div class="answer-box">
+        <div class="answer-label">Answer</div>
+        ${q.Answer}
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  RANDOMISE SINGLE CARD
+// ═══════════════════════════════════════════════════════
+function randomiseCard(idx) {
+  const topic = currentQuestions[idx].Topic;
+  const usedIds = new Set(currentQuestions.map((q, i) => (i !== idx && q.Topic === topic) ? q.Question_Number : null));
+
+  let pool = QUESTIONS.filter(q => q.Topic === topic && !usedIds.has(q.Question_Number) && q.Question_Number !== currentQuestions[idx].Question_Number);
+  if (!pool.length) pool = QUESTIONS.filter(q => q.Topic === topic && q.Question_Number !== currentQuestions[idx].Question_Number);
+  if (!pool.length) return;
+
+  const newQ = pool[Math.floor(Math.random() * pool.length)];
+
+  const cardEl = document.getElementById(`card-${idx}`);
+  const inner = cardEl.querySelector('.card-inner');
+  if (!inner) return;
+
+  // Fade out
+  inner.classList.remove('appearing');
+  inner.classList.add('fading');
+
+  setTimeout(() => {
+    currentQuestions[idx] = newQ;
+    const cfg = topicCfg(newQ.Topic);
+    cardEl.innerHTML = buildCardInner(newQ, idx, cfg);
+  }, 160);
+}
+
+// ═══════════════════════════════════════════════════════
+//  ANSWER TOGGLE
+// ═══════════════════════════════════════════════════════
+function toggleAnswer(btn) {
+  const footer = btn.closest('.card-footer');
+  const box = footer.nextElementSibling;
+  const revealed = box.classList.toggle('visible');
+  btn.classList.toggle('revealed', revealed);
+  btn.innerHTML = revealed ? '<span>✓</span> Hide Answer' : '<span>▶</span> Show Answer';
+}
+
+function revealAll() {
+  document.querySelectorAll('.btn-answer').forEach(btn => {
+    const footer = btn.closest('.card-footer');
+    const box = footer.nextElementSibling;
+    if (!box.classList.contains('visible')) toggleAnswer(btn);
+  });
+}
+
+function resetQuiz() {
+  document.getElementById('questionsSection').classList.remove('visible');
+  document.getElementById('setupPanel').style.display = 'block';
+  document.getElementById('questionsList').innerHTML = '';
+  currentQuestions = [];
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+window.addEventListener('scroll', () => {
+  document.getElementById('scrollTop').classList.toggle('show', window.scrollY > 400);
+});
+</script>
+</body>
+</html>
